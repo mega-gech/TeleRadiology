@@ -1,0 +1,31 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FacilityType {
+  HOSPITAL
+  CLINIC
+  DIAGNOSTIC_CENTER
+}
+
+model User {
+  id            String       @id @default(uuid())
+  facilityName  String
+  facilityType  FacilityType
+  contactPerson String
+  email         String       @unique
+  phone         String
+  address       String
+  passwordHash  String
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@map("users")
+}
