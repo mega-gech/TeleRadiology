@@ -14,18 +14,54 @@ enum FacilityType {
   DIAGNOSTIC_CENTER
 }
 
-model User {
-  id            String       @id @default(uuid())
-  facilityName  String
-  facilityType  FacilityType
-  contactPerson String
-  email         String       @unique
+enum FacilityStatus {
+  PENDING   // self-registered, awaiting approval
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  ADMIN
+  RADIOLOGIST
+  FACILITY_STAFF
+}
+
+model Facility {
+  id            String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name          String
+  type          FacilityType
+  status        FacilityStatus @default(PENDING)
+  licenseNumber String?        @unique
   phone         String
-  address       String
-  passwordHash  String
+  addressLine   String
+  city          String
+  region        String?
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
 
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  users User[]
 
+  @@map("facilities")
+}
+
+
+model User {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  facilityId   String?   @db.Uuid
+  role         UserRole
+  fullName     String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  facility Facility? @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+
+  @@index([facilityId])
   @@map("users")
 }
+
+
