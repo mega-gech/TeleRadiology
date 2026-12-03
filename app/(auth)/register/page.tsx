@@ -1,21 +1,24 @@
-import { RegisterForm } from "@/components/auth/register-form";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { RegisterForm } from "./register-form";
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  if (await getCurrentUser()) redirect("/dashboard");
+
   return (
-    <section className="flex min-h-[calc(100vh-160px)] items-center justify-center px-6 py-12">
-      <div className="w-full max-w-xl rounded-2xl border border-border bg-surface p-8 shadow-sm">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-foreground">
-            Register Your Facility
-          </h1>
-
-          <p className="mt-2 text-sm text-muted-foreground">
-            Create an account to submit and manage medical imaging cases.
-          </p>
-        </div>
-
-        <RegisterForm />
-      </div>
-    </section>
+    <>
+      <h1 className="mb-1 text-2xl font-semibold">Register your facility</h1>
+      <p className="mb-6 text-sm text-slate-600">
+        Your registration will be reviewed before you can sign in.
+      </p>
+      <RegisterForm />
+      <p className="mt-6 text-sm text-slate-600">
+        Already registered?{" "}
+        <Link href="/login" className="font-medium text-sky-700 underline">
+          Sign in
+        </Link>
+      </p>
+    </>
   );
 }
