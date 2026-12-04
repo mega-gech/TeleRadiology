@@ -170,58 +170,22 @@ TeleRadiology follows a centralized application architecture.
            PostgreSQL
 ```
 
-The Next.js application handles the frontend and server-side application logic. Prisma provides type-safe database access, while PostgreSQL stores structured application data.
+The frontend and API are separate Next.js applications. The client calls the server through server-side requests; only the server application uses PostgreSQL credentials and Prisma at runtime.
 
 ---
 
 ## Project Structure
 
-The proposed application structure:
+The project is organized into three application folders:
 
 ```text
 TeleRadiology/
-│
-├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-│
-├── public/
-│
-├── src/
-│   ├── app/
-│   │   ├── (auth)/
-│   │   ├── facility/
-│   │   ├── operations/
-│   │   ├── radiologist/
-│   │   ├── admin/
-│   │   └── api/
-│   │
-│   ├── components/
-│   │
-│   ├── features/
-│   │   ├── auth/
-│   │   ├── facilities/
-│   │   ├── patients/
-│   │   ├── cases/
-│   │   ├── operations/
-│   │   ├── radiologists/
-│   │   ├── assignments/
-│   │   ├── reports/
-│   │   ├── notifications/
-│   │   └── administration/
-│   │
-│   ├── lib/
-│   │
-│   └── services/
-│
-├── tests/
-│
-├── .env
-├── .gitignore
-├── package.json
-├── tsconfig.json
-└── README.md
+├── client/    # Frontend Next.js app; deploy from this directory
+├── server/    # Backend Next.js API app; deploy from this directory
+└── database/  # Shared Prisma schema, migrations, client, and tooling
 ```
+
+The root `.gitignore` and README remain repository-level files. Each app has its own package manifest, lockfile, TypeScript config, Next.js config, and scripts. The server and client are built separately; the server consumes the shared generated Prisma Client from `database/generated/`.
 
 ---
 
@@ -291,46 +255,72 @@ git clone https://github.com/mega-gech/TeleRadiology.git
 cd TeleRadiology
 ```
 
-### 3. Install Dependencies
+### 3. Configure Environment Variables
 
-```bash
-npm install
-```
-
-### 4. Configure Environment Variables
-
-Create a `.env` file in the project root.
+Configure the backend in `server/.env` (or provide the same values through the backend deployment environment). The client has a separate `client/.env.local` for the backend URL.
 
 Example:
 
 ```env
 DATABASE_URL="postgresql://USERNAME:PASSWORD@localhost:5432/teleradiology?schema=public"
+SESSION_SECRET="a-random-string-of-at-least-32-characters"
+CLIENT_ORIGIN="http://localhost:3000"
 
 ```
 
-Replace the database credentials with your local PostgreSQL configuration.
+Replace the database credentials with your local PostgreSQL configuration. Never put database credentials in the client environment.
 
-### 5. Configure Prisma
+### 4. Install Dependencies and Configure Prisma
 
-Generate the Prisma Client:
+Install each application's locked dependencies:
 
 ```bash
-npx prisma generate
+npm --prefix client ci
+npm --prefix server ci
+npm --prefix database ci
 ```
 
-Run database migrations after creating your Prisma schema:
+Set `BACKEND_URL="http://localhost:3001"` in `client/.env.local`. Start the server and client in separate terminals:
 
 ```bash
-npx prisma migrate dev --name init
+npm --prefix server run dev
+npm --prefix client run dev
 ```
 
-### 6. Start the Development Server
+Prisma commands run from the database folder:
 
 ```bash
-npm run dev
+npm --prefix database run db:validate
+npm --prefix database run db:generate
 ```
 
-Open your browser and visit:
+`db:generate` generates the Prisma Client; it does not run migrations. Do not run database migrations unless separately intended.
+
+For production, set `BACKEND_URL` on the client deployment and `CLIENT_ORIGIN`, `DATABASE_URL`, and `SESSION_SECRET` on the server deployment. The API accepts mutating requests only from the configured exact client origin. Both deployments must use HTTPS in production.
+
+### 5. Deploy the Applications Separately
+
+The client and server are separate Next.js applications and have independent package manifests, lockfiles, and successful production builds. They can be deployed as separate services from the same repository checkout; the client calls the server through its server-side requests and does not need database credentials or Prisma dependencies.
+
+The server build uses the generated Prisma Client under `database/generated/`, so the deployment build context must include the sibling `database/` folder. Before building the server, generate the client:
+
+```bash
+npm --prefix database ci
+npm --prefix database run db:generate
+npm --prefix server ci
+npm --prefix server run build
+```
+
+The client deployment only needs:
+
+```bash
+npm --prefix client ci
+npm --prefix client run build
+```
+
+Configure `BACKEND_URL` as a server-only runtime variable for the client deployment. Keep `DATABASE_URL` and `SESSION_SECRET` exclusively in the server deployment. Configure `CLIENT_ORIGIN` there to the exact public client origin (for example, `https://app.example.com`).
+
+Open the local client in your browser at:
 
 ```text
 http://localhost:3000
