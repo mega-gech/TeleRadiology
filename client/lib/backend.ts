@@ -104,7 +104,10 @@ export async function postBackend<T>(
   const result = await response.json() as T;
 
   await copySessionCookie(response.headers.get("set-cookie"));
-  if (response.status === 403) {
+    if (
+    response.status === 403 &&
+    (result as unknown as { code?: string }).code === "ORIGIN_NOT_ALLOWED"
+  ) {
     throw new Error("Backend rejected the frontend origin");
   }
   if (response.status >= 500) {
@@ -135,4 +138,20 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
+}
+
+
+export async function getBackend<T>(
+  path: string,
+): Promise<{ status: number; data: T | null }> {
+  const sessionToken = (await cookies()).get(SESSION_COOKIE)?.value;
+  const response = await fetch(getBackendUrl(path), {
+    headers: sessionToken ? { cookie: `${SESSION_COOKIE}=${sessionToken}` } : undefined,
+    cache: "no-store",
+  });
+  if (response.status >= 500) {
+    throw new Error(`Backend request failed with status ${response.status}`);
+  }
+  const data = response.ok ? ((await response.json()) as T) : null;
+  return { status: response.status, data };
 }

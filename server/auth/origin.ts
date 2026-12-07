@@ -7,7 +7,10 @@ export function rejectUntrustedOrigin(request: Request) {
   }
 
   if (request.headers.get("origin") !== expectedOrigin) {
-    return NextResponse.json({ error: "Origin is not allowed." }, { status: 403 });
+        return NextResponse.json(
+      { error: "Origin is not allowed.", code: "ORIGIN_NOT_ALLOWED" },
+      { status: 403 },
+    );
   }
 
   return null;

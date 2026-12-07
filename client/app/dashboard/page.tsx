@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/backend";
 import { logoutAction } from "./actions";
+import Link from "next/link";
 
 export const instant = false;
 
@@ -23,6 +24,14 @@ export default async function DashboardPage() {
         <p className="mt-6 text-sm text-slate-500">
           Studies, reports, and notifications will appear here.
         </p>
+                {user.role === "ADMIN" && (
+          <Link
+            href="/admin/facilities"
+            className="mt-4 inline-block text-sm font-medium text-sky-700 underline"
+          >
+            Review facility registrations
+          </Link>
+        )}
         <form action={logoutAction} className="mt-8">
           <button
             type="submit"
