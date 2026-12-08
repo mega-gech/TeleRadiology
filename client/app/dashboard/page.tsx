@@ -31,6 +31,16 @@ export default async function DashboardPage() {
           >
             Review facility registrations
           </Link>
+          
+        )}
+
+        {user.role === "FACILITY_STAFF" && (
+          <Link
+            href="/facility/patients"
+            className="mt-4 inline-block text-sm font-medium text-sky-700 underline"
+          >
+            Patients
+          </Link>
         )}
         <form action={logoutAction} className="mt-8">
           <button
