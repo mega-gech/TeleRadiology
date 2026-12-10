@@ -159,13 +159,24 @@ export default async function PatientsPage({
                       </td>
                       <td className="py-3 pr-4">{SEX_LABELS[p.sex]}</td>
                       <td className="py-3 pr-4">{p.phone ?? "—"}</td>
-                      <td className="py-3">
-                        <ArchiveButton
-                          patientId={p.id}
-                          action={archived ? "restore" : "archive"}
-                          patientName={p.fullName}
-                        />
+                        <td className="py-3">
+                        <div className="flex items-start gap-2">
+                          {!archived && (
+                            <Link
+                              href={`/facility/studies/new?patientId=${p.id}`}
+                              className="rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800"
+                            >
+                              New study
+                            </Link>
+                          )}
+                          <ArchiveButton
+                            patientId={p.id}
+                            action={archived ? "restore" : "archive"}
+                            patientName={p.fullName}
+                          />
+                        </div>
                       </td>
+        
                     </tr>
                   ))}
                 </tbody>
