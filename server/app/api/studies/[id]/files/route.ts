@@ -65,7 +65,9 @@ export async function POST(
     select: { id: true, status: true, _count: { select: { files: true } } },
   });
   if (!study) return fail("Study not found.", 404);
-  if (study.status !== "DRAFT") return fail("This study no longer accepts files.", 409);
+  if (study.status !== "DRAFT" && study.status !== "RETURNED") {
+    return fail("This study no longer accepts files.", 409);
+  }  
   if (study._count.files >= MAX_FILES_PER_STUDY) {
     return fail(`A study can hold at most ${MAX_FILES_PER_STUDY} files.`, 409);
   }
@@ -137,7 +139,7 @@ export async function POST(
     await prisma.$transaction(async (tx) => {
       // The study may have been submitted while this file was uploading.
       const stillDraft = await tx.study.findFirst({
-        where: { id: study.id, status: "DRAFT", patient: { facilityId } },
+        where: { id: study.id, status: { in: ["DRAFT", "RETURNED"] }, patient: { facilityId } },
         select: { id: true },
       });
       if (!stillDraft) throw new UploadRejected(409, "This study no longer accepts files.");
