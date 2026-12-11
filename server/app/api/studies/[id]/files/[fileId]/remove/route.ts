@@ -33,7 +33,9 @@ export async function POST(
       select: { id: true, status: true },
     });
     if (!study) return { kind: "not_found" } as const;
-    if (study.status !== "DRAFT") return { kind: "locked" } as const;
+    if (study.status !== "DRAFT" && study.status !== "RETURNED") {
+      return { kind: "locked" } as const;
+    }
 
     const file = await tx.studyFile.findFirst({
       where: { id: fileId, studyId: study.id },

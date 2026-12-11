@@ -32,7 +32,10 @@ export async function POST(
       select: { id: true, studyNumber: true, status: true },
     });
     if (!study) return { kind: "not_found" } as const;
-    if (study.status !== "DRAFT") return { kind: "conflict" } as const;
+    if (study.status !== "DRAFT" && study.status !== "RETURNED") {
+      return { kind: "conflict" } as const;
+    }
+    const resubmitted = study.status === "RETURNED";
 
     // A study of PDFs alone gives the radiologist nothing to read.
     const readable = await tx.studyFile.count({
@@ -41,7 +44,7 @@ export async function POST(
     if (readable === 0) return { kind: "no_images" } as const;
 
     const changed = await tx.study.updateMany({
-      where: { id: study.id, status: "DRAFT" },
+      where: { id: study.id, status: { in: ["DRAFT", "RETURNED"] } },
       data: { status: "SUBMITTED", submittedAt: new Date() },
     });
     if (changed.count === 0) return { kind: "conflict" } as const;
@@ -55,9 +58,9 @@ export async function POST(
         data: radiologists.map((radiologist) => ({
           userId: radiologist.id,
           type: "STUDY_SUBMITTED" as const,
-          title: "New study to review",
+          title: resubmitted ? "Study resubmitted" : "New study to review",
           // Study number and facility only. No patient data in notifications.
-          message: `Study #${study.studyNumber} from ${auth.user.facility?.name ?? "a facility"} is ready for review.`,
+          message: `Study #${study.studyNumber} from ${auth.user.facility?.name ?? "a facility"} ${resubmitted ? "was resubmitted and is" : "is"} ready for review.`,
           studyId: study.id,
           facilityId,
         })),
