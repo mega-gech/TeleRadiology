@@ -32,6 +32,8 @@ export async function GET(
       status: true,
       createdAt: true,
       submittedAt: true,
+      returnReason: true,
+      returnedAt: true,
       patient: {
         select: {
           id: true,

@@ -22,5 +22,5 @@ export const createStudySchema = z.object({
 export const listQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
-  status: z.enum(["DRAFT", "SUBMITTED", "IN_REVIEW", "REPORTED", "CANCELLED"]).optional(),
+  status: z.enum(["DRAFT", "SUBMITTED", "IN_REVIEW", "REPORTED", "CANCELLED", "RETURNED"]).optional(),
 });
