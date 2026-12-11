@@ -102,6 +102,7 @@ enum StudyStatus {
   IN_REVIEW
   REPORTED
   CANCELLED
+  RETURNED
 }
 
 enum FileKind {
@@ -121,6 +122,7 @@ enum NotificationType {
   STUDY_SUBMITTED
   REPORT_READY
   REPORT_AMENDED
+  STUDY_RETURNED
 }
 
 enum AuditAction {
@@ -161,6 +163,8 @@ model Study {
   patientId          String        @db.Uuid
   createdById        String        @db.Uuid
   modality           Modality
+  returnReason       String?
+  returnedAt         DateTime?     @db.Timestamptz(3)
   bodyPart           String
   clinicalIndication String
   referringPhysician String?
