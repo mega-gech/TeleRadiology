@@ -33,6 +33,8 @@ type StudyDetail = {
   status: StudyStatus;
   createdAt: string;
   submittedAt: string | null;
+  returnReason: string | null;
+  returnedAt: string | null;
   patient: {
     id: string;
     fullName: string;
@@ -67,7 +69,8 @@ export default async function StudyDetailPage({
   if (status === 404 || !data) notFound();
 
   const study = data.study;
-  const isDraft = study.status === "DRAFT";
+    // True while the hospital may still change files. The name is kept to limit edits.
+  const isDraft = study.status === "DRAFT" || study.status === "RETURNED";
   const totalBytes = study.files.reduce((sum, file) => sum + file.sizeBytes, 0);
   const counts = { DICOM: 0, IMAGE: 0, DOCUMENT: 0 };
   for (const file of study.files) counts[file.kind] += 1;
@@ -119,6 +122,18 @@ export default async function StudyDetailPage({
             </div>
           </dl>
         </section>
+
+        {study.status === "RETURNED" && (
+          <section className="space-y-2 rounded-lg border border-orange-300 bg-orange-50 p-6">
+            <h2 className="text-lg font-semibold text-orange-900">Returned by the radiologist</h2>
+            <p className="whitespace-pre-wrap text-sm text-orange-900">
+              {study.returnReason ?? "No reason was given."}
+            </p>
+            <p className="text-xs text-orange-800">
+              Fix the problem below (add or remove files), then resubmit.
+            </p>
+          </section>
+        )}
 
         <section className="space-y-4 rounded-lg bg-white p-6 shadow">
           <h2 className="text-lg font-semibold">Files</h2>
@@ -177,7 +192,9 @@ export default async function StudyDetailPage({
         <section className="rounded-lg bg-white p-6 shadow">
           {isDraft ? (
             <div className="space-y-3">
-              <h2 className="text-lg font-semibold">Submit</h2>
+              <h2 className="text-lg font-semibold">
+                {study.status === "RETURNED" ? "Fix and resubmit" : "Submit"}
+              </h2>
               {!canSubmit && (
                 <p className="text-sm text-amber-700">
                   Upload at least one DICOM or image file before submitting. A PDF alone is not
