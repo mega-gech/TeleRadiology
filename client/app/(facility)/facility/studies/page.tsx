@@ -31,6 +31,7 @@ type ListResponse = { studies: StudyRow[]; total: number; page: number; pageSize
 const TABS: { label: string; status: StudyStatus | "" }[] = [
   { label: "All", status: "" },
   { label: "Draft", status: "DRAFT" },
+  { label: "Returned", status: "RETURNED" },
   { label: "Submitted", status: "SUBMITTED" },
   { label: "Reported", status: "REPORTED" },
 ];

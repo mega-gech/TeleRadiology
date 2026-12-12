@@ -51,6 +51,15 @@ export default async function DashboardPage() {
             Studies
           </Link>
         )}
+
+          {user.role === "RADIOLOGIST" && (
+          <Link
+            href="/radiologist/worklist"
+            className="mt-4 inline-block text-sm font-medium text-sky-700 underline"
+          >
+            Worklist
+          </Link>
+        )}
         <form action={logoutAction} className="mt-8">
           <button
             type="submit"
