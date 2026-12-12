@@ -19,6 +19,7 @@ export const STATUS_LABELS = {
   IN_REVIEW: "In review",
   REPORTED: "Reported",
   CANCELLED: "Cancelled",
+  RETURNED: "Returned",
 } as const;
 
 export const STATUS_STYLES = {
@@ -27,6 +28,7 @@ export const STATUS_STYLES = {
   IN_REVIEW: "bg-amber-100 text-amber-800",
   REPORTED: "bg-green-100 text-green-800",
   CANCELLED: "bg-red-100 text-red-800",
+  RETURNED: "bg-orange-100 text-orange-800",
 } as const;
 
 export const KIND_LABELS = {
@@ -50,4 +52,22 @@ export function formatBytes(bytes: number): string {
     unit += 1;
   }
   return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[unit]}`;
+}
+
+export const PRIORITY_STYLES = {
+  ROUTINE: "bg-slate-100 text-slate-700",
+  URGENT: "bg-amber-100 text-amber-800",
+  STAT: "bg-red-100 text-red-800",
+} as const;
+
+// Times are shown in the radiologist's local time zone, not the server's.
+export const DISPLAY_TIME_ZONE = "Africa/Addis_Ababa";
+
+export function formatDateTime(iso: string | null): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: DISPLAY_TIME_ZONE,
+  }).format(new Date(iso));
 }
