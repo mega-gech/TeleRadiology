@@ -11,6 +11,6 @@ export const returnStudySchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(5, "Explain why the study is being returned (at least 5 characters).")
+    .min(10, "Explain why the study is being returned (at least 10 characters).")
     .max(1000, "Use at most 1000 characters."),
 });
