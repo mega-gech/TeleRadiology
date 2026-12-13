@@ -39,6 +39,7 @@ export async function GET(
       submittedAt: true,
       returnReason: true,
       returnedAt: true,
+      report: { select: { id: true, status: true } },
       patient: {
         select: {
           fullName: true,

@@ -54,14 +54,34 @@ export async function GET(
           createdAt: true,
         },
       },
+      report: {
+        select: {
+          finalizedAt: true,
+          pdfStorageKey: true,
+          revisions: {
+            orderBy: { revisionNumber: "desc" },
+            take: 1,
+            select: { revisionNumber: true },
+          },
+        },
+      },
     },
   });
   if (!study) return fail("Study not found.", 404);
 
+  const { report, ...rest } = study;
+
   return NextResponse.json({
     study: {
-      ...study,
+      ...rest,
       files: study.files.map((file) => ({ ...file, sizeBytes: Number(file.sizeBytes) })),
+      // Only a signed report with a PDF is visible to the facility.
+      report: report?.pdfStorageKey
+        ? {
+            finalizedAt: report.finalizedAt,
+            version: report.revisions[0]?.revisionNumber ?? 1,
+          }
+        : null,
     },
   });
 }
