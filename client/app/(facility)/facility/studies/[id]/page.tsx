@@ -8,6 +8,7 @@ import {
   STATUS_LABELS,
   STATUS_STYLES,
   formatBytes,
+  formatDateTime,
   type FileKind,
   type Modality,
   type Priority,
@@ -35,6 +36,7 @@ type StudyDetail = {
   submittedAt: string | null;
   returnReason: string | null;
   returnedAt: string | null;
+  report: { finalizedAt: string | null; version: number } | null;
   patient: {
     id: string;
     fullName: string;
@@ -188,6 +190,25 @@ export default async function StudyDetailPage({
             </>
           )}
         </section>
+       
+          {study.report && (
+          <section className="space-y-3 rounded-lg border border-green-300 bg-green-50 p-6">
+            <h2 className="text-lg font-semibold text-green-900">Radiology report</h2>
+            <p className="text-sm text-green-900">
+              {study.report.version > 1
+                ? `Amended report (version ${study.report.version})`
+                : "Report ready"}
+              {" · signed "}
+              {formatDateTime(study.report.finalizedAt)}
+            </p>
+            <a
+              href={`/api/studies/${study.id}/report/pdf`}
+              className="inline-block rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800"
+            >
+              Download report (PDF)
+            </a>
+          </section>
+        )}
 
         <section className="rounded-lg bg-white p-6 shadow">
           {isDraft ? (
