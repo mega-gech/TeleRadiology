@@ -42,6 +42,7 @@ type StudyDetail = {
   submittedAt: string | null;
   returnReason: string | null;
   returnedAt: string | null;
+  report: { id: string; status: "DRAFT" | "FINALIZED" } | null;
   patient: {
     fullName: string;
     medicalRecordNumber: string;
@@ -240,6 +241,22 @@ export default async function RadiologistStudyPage({
           )}
         </section>
 
+         {(isOpen || study.report) && (
+          <section className="space-y-3 rounded-lg bg-white p-6 shadow">
+            <h2 className="text-lg font-semibold">Report</h2>
+            <Link
+              href={`/radiologist/studies/${study.id}/report`}
+              className="inline-block rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+            >
+              {!study.report
+                ? "Write report"
+                : study.report.status === "DRAFT"
+                  ? "Continue report"
+                  : "View report"}
+            </Link>
+          </section>
+        )}
+
         {isOpen && (
           <section className="space-y-4 rounded-lg bg-white p-6 shadow">
             <h2 className="text-lg font-semibold">Return to facility</h2>
@@ -250,8 +267,7 @@ export default async function RadiologistStudyPage({
             </p>
             <ReturnStudyForm studyId={study.id} studyNumber={study.studyNumber} />
             <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
-              Writing the report comes in the next step.
-            </p>
+              Use “Write report” above to report on this study instead.    </p>
           </section>
         )}
       </div>
