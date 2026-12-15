@@ -49,3 +49,6 @@ next-env.d.ts
 
 /generated/prisma
 /database/generated/prisma
+
+# Orthanc private configuration
+infra/orthanc/orthanc.json

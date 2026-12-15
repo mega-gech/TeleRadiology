@@ -1,0 +1,23 @@
+{
+  "Name": "TeleRadiology",
+  "StorageDirectory": "/var/lib/orthanc/db",
+  "IndexDirectory": "/var/lib/orthanc/db",
+  "Plugins": [
+    "/usr/share/orthanc/plugins",
+    "/usr/local/share/orthanc/plugins"
+  ],
+  "HttpPort": 8042,
+  "HttpTimeout": 600,
+  "RemoteAccessAllowed": true,
+  "AuthenticationEnabled": true,
+  "RegisteredUsers": {
+    "teleradiology": "password_hash_here"
+  },
+  "DicomServerEnabled": false,
+  "OverwriteInstances": false,
+  "DicomWeb": {
+    "Enable": true,
+    "Root": "/dicom-web/",
+    "EnableWado": false
+  }
+}
