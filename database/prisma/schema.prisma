@@ -200,11 +200,15 @@ model StudyFile {
   uploadedAt       DateTime? @db.Timestamptz(3)
   createdAt        DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  dicomStudyUid     String?
+  orthancInstanceId String?
 
   study Study @relation(fields: [studyId], references: [id], onDelete: Cascade)
 
   @@index([studyId])
   @@map("study_files")
+  @@index([dicomStudyUid])
+  @@index([orthancInstanceId])
 }
 
 model Report {

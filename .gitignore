@@ -52,3 +52,9 @@ next-env.d.ts
 
 # Orthanc private configuration
 infra/orthanc/orthanc.json
+
+# Private Orthanc configuration
+infra/orthanc/orthanc.json
+
+# Extracted OHIF application files
+infra/viewer/www/
