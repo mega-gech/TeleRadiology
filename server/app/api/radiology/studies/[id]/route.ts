@@ -57,6 +57,8 @@ export async function GET(
           originalFileName: true,
           mimeType: true,
           sizeBytes: true,
+          dicomStudyUid: true,
+          orthancInstanceId: true,
         },
       },
     },
@@ -76,10 +78,25 @@ export async function GET(
     },
   });
 
+  const dicom = study.files.filter((file) => file.kind === "DICOM");
+  const studyUids = [
+    ...new Set(
+      dicom.map((file) => file.dicomStudyUid).filter((uid): uid is string => uid !== null),
+    ),
+  ];
+  const pendingFiles = dicom.filter((file) => file.orthancInstanceId === null).length;
+
   return NextResponse.json({
     study: {
       ...study,
-      files: study.files.map((file) => ({ ...file, sizeBytes: Number(file.sizeBytes) })),
+      files: study.files.map((file) => ({
+        id: file.id,
+        kind: file.kind,
+        originalFileName: file.originalFileName,
+        mimeType: file.mimeType,
+        sizeBytes: Number(file.sizeBytes),
+      })),
+      viewer: { studyUids, pendingFiles },
     },
   });
 }
