@@ -8,6 +8,8 @@ import { requireApiRole } from "@/auth/api";
 import { rejectUntrustedOrigin } from "@/auth/origin";
 import { getRequestMeta } from "@/auth/audit";
 import { getStorage } from "@/storage";
+import { importStoredFile, removeFromViewerIfUnused } from "@/viewer/import";
+import { InvalidDicomError, ViewerUnavailableError } from "@/viewer/orthanc";
 import { newFileId, studyFileKey } from "@/storage/keys";
 import {
   HEADER_BYTES_NEEDED,
@@ -131,7 +133,27 @@ export async function POST(
     await storage.delete(storageKey).catch(() => undefined);
     return fail("The upload could not be verified. Please try again.", 500);
   }
-  const checksum = state.hash.digest("hex");
+    const checksum = state.hash.digest("hex");
+
+  // DICOM files also go to the image service so the radiologist can open them in the viewer.
+  // A file the image service refuses is not valid DICOM and is rejected. If the service is only
+  // unavailable the file is kept and prepared later ("Prepare viewer" on the study page).
+  let viewer: { instanceId: string; studyUid: string } | null = null;
+  if (detected.kind === "DICOM") {
+    try {
+      viewer = await importStoredFile(storageKey);
+    } catch (error) {
+      if (error instanceof InvalidDicomError) {
+        await storage.delete(storageKey).catch(() => undefined);
+        return fail("This file is not a valid DICOM file.", 422);
+      }
+      if (!(error instanceof ViewerUnavailableError)) {
+        await storage.delete(storageKey).catch(() => undefined);
+        throw error;
+      }
+      console.error("The image service was unavailable during an upload:", error.message);
+    }
+  }
 
   const { ipAddress, userAgent } = await getRequestMeta();
 
@@ -154,6 +176,8 @@ export async function POST(
           sizeBytes: BigInt(state.size),
           storageKey,
           checksumSha256: checksum,
+          dicomStudyUid: viewer?.studyUid ?? null,
+          orthancInstanceId: viewer?.instanceId ?? null,
           uploadedAt: new Date(),
         },
       });
@@ -173,6 +197,7 @@ export async function POST(
   } catch (error) {
     // The row was not recorded, so the stored object must not stay behind.
     await storage.delete(storageKey).catch(() => undefined);
+    if (viewer) await removeFromViewerIfUnused(viewer.instanceId);
     if (error instanceof UploadRejected) return fail(error.message, error.status);
     throw error;
   }
