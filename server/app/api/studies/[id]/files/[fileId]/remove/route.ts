@@ -5,6 +5,7 @@ import { requireApiRole } from "@/auth/api";
 import { rejectUntrustedOrigin } from "@/auth/origin";
 import { getRequestMeta } from "@/auth/audit";
 import { getStorage } from "@/storage";
+import { removeFromViewerIfUnused } from "@/viewer/import";
 
 function fail(error: string, status: number) {
   return NextResponse.json({ ok: false, error }, { status });
@@ -39,7 +40,7 @@ export async function POST(
 
     const file = await tx.studyFile.findFirst({
       where: { id: fileId, studyId: study.id },
-      select: { id: true, storageKey: true },
+      select: { id: true, storageKey: true, orthancInstanceId: true },
     });
     if (!file) return { kind: "not_found" } as const;
 
@@ -56,7 +57,11 @@ export async function POST(
       },
     });
 
-    return { kind: "ok", storageKey: file.storageKey } as const;
+    return {
+      kind: "ok",
+      storageKey: file.storageKey,
+      orthancInstanceId: file.orthancInstanceId,
+    } as const;
   });
 
   if (outcome.kind === "not_found") return fail("File not found.", 404);
@@ -66,5 +71,6 @@ export async function POST(
 
   // After the database commit; a failure here leaves an orphan object, never a dangling row.
   await getStorage().delete(outcome.storageKey).catch(() => undefined);
+  if (outcome.orthancInstanceId) await removeFromViewerIfUnused(outcome.orthancInstanceId);
   return NextResponse.json({ ok: true });
 }
