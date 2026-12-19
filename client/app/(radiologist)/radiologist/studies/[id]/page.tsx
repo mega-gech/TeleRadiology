@@ -16,6 +16,7 @@ import {
   type StudyStatus,
 } from "@/lib/study-labels";
 import { ReturnStudyForm } from "./return-study-form";
+import { PrepareViewerButton } from "./prepare-viewer-button";
 
 export const instant = false;
 
@@ -43,6 +44,7 @@ type StudyDetail = {
   returnReason: string | null;
   returnedAt: string | null;
   report: { id: string; status: "DRAFT" | "FINALIZED" } | null;
+  viewer: { studyUids: string[]; pendingFiles: number };
   patient: {
     fullName: string;
     medicalRecordNumber: string;
@@ -86,6 +88,14 @@ export default async function RadiologistStudyPage({
   const totalBytes = study.files.reduce((sum, file) => sum + file.sizeBytes, 0);
   const previews = study.files.filter((file) => file.kind === "IMAGE").slice(0, MAX_PREVIEWS);
   const listed = study.files.slice(0, MAX_LISTED_FILES);
+
+  const viewerBase = process.env.VIEWER_PUBLIC_URL?.replace(/\/+$/, "");
+  const viewerUrl =
+    viewerBase && study.status !== "RETURNED" && study.viewer.studyUids.length > 0
+      ? `${viewerBase}/viewer?StudyInstanceUIDs=${study.viewer.studyUids
+          .map(encodeURIComponent)
+          .join(",")}`
+      : null;
 
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-10 text-slate-900">
@@ -157,6 +167,35 @@ export default async function RadiologistStudyPage({
               Returned {formatDateTime(study.returnedAt)}. It comes back to the worklist if the
               facility resubmits it.
             </p>
+          </section>
+        )}
+
+        {counts.DICOM > 0 && study.status !== "RETURNED" && (
+          <section className="space-y-3 rounded-lg bg-white p-6 shadow">
+            <h2 className="text-lg font-semibold">Image viewer</h2>
+            {viewerUrl && (
+              <a
+                href={viewerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+              >
+                Open in viewer
+              </a>
+            )}
+            {!viewerBase && (
+              <p className="text-sm text-amber-700">
+                The viewer address is not configured (VIEWER_PUBLIC_URL).
+              </p>
+            )}
+            {study.viewer.pendingFiles > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm text-amber-700">
+                  {study.viewer.pendingFiles} DICOM file(s) are not ready for the viewer yet.
+                </p>
+                <PrepareViewerButton studyId={study.id} />
+              </div>
+            )}
           </section>
         )}
 
