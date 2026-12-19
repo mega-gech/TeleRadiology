@@ -21,7 +21,12 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/facility/:path*", "/radiologist/:path*"],
-};
-
+export const config = { 
+  matcher: [
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/facility/:path*",
+    "/radiologist/:path*",
+    "/notifications/:path*",
+  ],
+}
