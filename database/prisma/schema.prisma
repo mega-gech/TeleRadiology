@@ -264,6 +264,7 @@ model Notification {
   facilityId String?          @db.Uuid
   readAt     DateTime?        @db.Timestamptz(3)
   createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  emailQueuedAt DateTime? @db.Timestamptz(3)
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   study    Study?    @relation(fields: [studyId], references: [id], onDelete: Cascade)
@@ -292,6 +293,32 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+
+enum EmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+model EmailOutbox {
+  id            String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  toEmail       String
+  subject       String
+  textBody      String
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now()) @db.Timestamptz(3)
+  lockedAt      DateTime?   @db.Timestamptz(3)
+  sentAt        DateTime?   @db.Timestamptz(3)
+  lastError     String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@index([status, nextAttemptAt])
+  @@map("email_outbox")
 }
 
 
