@@ -34,6 +34,15 @@ export default async function DashboardPage() {
           
         )}
 
+                {user.role === "ADMIN" && (
+          <Link
+            href="/admin/email"
+            className="mt-4 ml-6 inline-block text-sm font-medium text-sky-700 underline"
+          >
+            Email status
+          </Link>
+        )}
+
         {user.role === "FACILITY_STAFF" && (
           <Link
             href="/facility/patients"
