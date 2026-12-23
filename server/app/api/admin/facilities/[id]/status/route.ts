@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { requireApiRole } from "@/auth/api";
 import { rejectUntrustedOrigin } from "@/auth/origin";
 import { getRequestMeta } from "@/auth/audit";
+import { getSmtpSettings } from "@/email/config";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,6 +49,22 @@ export async function POST(
   const { ipAddress, userAgent } = await getRequestMeta();
 
   const outcome = await prisma.$transaction(async (tx) => {
+    // While email is configured, a facility cannot be approved before its contact confirmed the address.
+    if (action === "approve" && getSmtpSettings()) {
+      const verified = await tx.user.count({
+        where: {
+          facilityId: id,
+          role: "FACILITY_STAFF",
+          isActive: true,
+          emailVerifiedAt: { not: null },
+        },
+      });
+      if (verified === 0) {
+        const exists = await tx.facility.findUnique({ where: { id }, select: { id: true } });
+        return exists ? ({ kind: "unverified" } as const) : ({ kind: "not_found" } as const);
+      }
+    }
+
     // Guarded update: succeeds only if the facility is still in the expected state.
     const changed = await tx.facility.updateMany({
       where: { id, status: transition.from },
@@ -100,6 +117,12 @@ export async function POST(
   });
 
   if (outcome.kind === "not_found") return fail("Facility not found.", 404);
+  if (outcome.kind === "unverified") {
+    return fail(
+      "The contact's email address has not been verified yet. They received a verification email after registering.",
+      422,
+    );
+  }
   if (outcome.kind === "conflict") {
     return fail(
       "This facility's status changed since you loaded the page. Refresh and try again.",
