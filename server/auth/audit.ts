@@ -2,6 +2,8 @@ import "server-only";
 import { isIP } from "node:net";
 import { headers } from "next/headers";
 import prisma from "../lib/prisma";
+import { jwtVerify } from "jose";
+import {getKey}  from "./token";
 
 /** IP and user agent for audit rows. The IP is validated because the column is `inet`. */
 export async function getRequestMeta() {
@@ -34,4 +36,19 @@ export async function writeAudit(input: AuditInput): Promise<void> {
       userAgent,
     },
   });
+}
+
+/** Like verifySessionToken, but also returns when the session was issued (in seconds). */
+export async function readSessionToken(
+  token: string | undefined,
+): Promise<{ userId: string; issuedAt: number } | null> {
+  if (!token) return null;
+  const key = getKey(); // outside the try: a missing secret should crash loudly
+  try {
+    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    if (typeof payload.sub !== "string" || typeof payload.iat !== "number") return null;
+    return { userId: payload.sub, issuedAt: payload.iat };
+  } catch {
+    return null;
+  }
 }

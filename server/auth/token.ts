@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "tr_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8; // absolute 8-hour lifetime
 
-function getKey(): Uint8Array {
+export function getKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error(
