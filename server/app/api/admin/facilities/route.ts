@@ -36,7 +36,7 @@ export async function GET(request: Request) {
         where: { role: "FACILITY_STAFF" },
         orderBy: { createdAt: "asc" },
         take: 1,
-        select: { id: true, fullName: true, email: true },
+        select: { id: true, fullName: true, email: true, emailVerifiedAt: true },
       },
     },
   });
