@@ -1,5 +1,6 @@
 import { appBaseUrl, getSmtpSettings } from "./config";
 import { queueNotificationEmails } from "./queue";
+import { issueMissingVerificationEmails } from "./verification";
 import { sendDueEmails } from "./send";
 
 const INTERVAL_MS = 15_000;
@@ -9,6 +10,7 @@ const globalForWorker = globalThis as unknown as { emailWorker?: WorkerState };
 
 export async function runEmailCycle(): Promise<void> {
   await queueNotificationEmails();
+  await issueMissingVerificationEmails();
   await sendDueEmails();
 }
 
