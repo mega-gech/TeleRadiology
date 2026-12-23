@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       role: true,
       passwordHash: true,
       isActive: true,
+      emailVerifiedAt: true,
       facility: { select: { status: true } },
     },
   });
@@ -77,7 +78,10 @@ export async function POST(request: Request) {
       ok: false,
       error:
         user.facility?.status === "PENDING"
-          ? "Your facility registration is awaiting approval."
+            ? user.emailVerifiedAt
+            ? "Your facility registration is awaiting approval."
+            : "Your facility registration is awaiting approval. Please also confirm your email address using the link we emailed you, or request a new link at /resend-verification."
+          
           : "Your facility's access is currently suspended. Contact support.",
       email,
     });
