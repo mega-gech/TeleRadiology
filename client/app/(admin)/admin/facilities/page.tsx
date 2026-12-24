@@ -15,7 +15,7 @@ type Facility = {
   city: string;
   region: string | null;
   createdAt: string;
-  users: { id: string; fullName: string; email: string }[];
+  users: { id: string; fullName: string; email: string; emailVerifiedAt: string | null }[];
 };
 
 const TYPE_LABELS = {
@@ -66,6 +66,11 @@ function FacilityTable({ rows, empty }: { rows: Facility[]; empty: string }) {
                     <>
                       <div>{contact.fullName}</div>
                       <div className="text-slate-500">{contact.email}</div>
+                      <div
+                        className={`text-xs ${contact.emailVerifiedAt ? "text-green-700" : "text-amber-700"}`}
+                      >
+                        {contact.emailVerifiedAt ? "Email verified" : "Email not verified"}
+                      </div>
                     </>
                   ) : (
                     <span className="text-slate-500">No staff account</span>
