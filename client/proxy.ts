@@ -1,27 +1,39 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getBackendUrl, SESSION_COOKIE } from "@/lib/backend";
+import { NEXT_COOKIE, safeNextPath } from "@/lib/safe-next";
+
+function toLogin(request: NextRequest) {
+  const response = NextResponse.redirect(new URL("/login", request.url));
+  const next = safeNextPath(`${request.nextUrl.pathname}${request.nextUrl.search}`);
+  if (next) {
+    response.cookies.set(NEXT_COOKIE, next, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 600, // ten minutes
+    });
+  }
+  return response;
+}
 
 export async function proxy(request: NextRequest) {
   const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
-  if (!sessionToken) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
+  if (!sessionToken) return toLogin(request);
 
-  const response = await fetch(getBackendUrl("/api/auth/session"), {
+  const check = await fetch(getBackendUrl("/api/auth/session"), {
     headers: { cookie: `${SESSION_COOKIE}=${sessionToken}` },
     cache: "no-store",
   });
-  if (response.status === 401) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-  if (!response.ok) {
-    throw new Error(`Backend session check failed with status ${response.status}`);
+  if (check.status === 401) return toLogin(request);
+  if (!check.ok) {
+    throw new Error(`Backend session check failed with status ${check.status}`);
   }
 
   return NextResponse.next();
 }
 
-export const config = { 
+export const config = {
   matcher: [
     "/dashboard/:path*",
     "/admin/:path*",
@@ -29,4 +41,4 @@ export const config = {
     "/radiologist/:path*",
     "/notifications/:path*",
   ],
-}
+};
