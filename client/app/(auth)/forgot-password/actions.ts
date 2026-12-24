@@ -10,7 +10,7 @@ export async function forgotPasswordAction(
   const email = String(formData.get("email") ?? "").trim();
   const result = await postBackend<{ ok?: boolean; error?: string }>(
     "/api/auth/forgot-password",
-    { email },
+    { email },  
   );
   if (!result.ok) return { error: result.error ?? "Please try again.", email };
 
