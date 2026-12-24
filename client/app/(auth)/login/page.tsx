@@ -23,6 +23,11 @@ export default async function LoginPage({
         </p>
       )}
       <LoginForm />
+        <p className="mt-4 text-sm text-slate-600">
+        <Link href="/forgot-password" className="font-medium text-sky-700 underline">
+          Forgot your password?
+        </Link>
+      </p>
       <p className="mt-6 text-sm text-slate-600">
         New facility?{" "}
         <Link href="/register" className="font-medium text-sky-700 underline">
