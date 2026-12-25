@@ -4,12 +4,12 @@ import type { ReadableStream as NodeWebReadableStream } from "node:stream/web";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isUuid } from "@/lib/uuid";
-import { requireApiRole } from "@/auth/api";
+import { authenticateUpload } from "@/auth/upload-token";
 import { rejectUntrustedOrigin } from "@/auth/origin";
 import { getRequestMeta } from "@/auth/audit";
 import { getStorage } from "@/storage";
 import { importStoredFile, removeFromViewerIfUnused } from "@/viewer/import";
-import { InvalidDicomError, ViewerUnavailableError } from "@/viewer/orthanc";
+import { InvalidDicomError, ViewerUnavailableError, viewerConfigured } from "@/viewer/orthanc";
 import { newFileId, studyFileKey } from "@/storage/keys";
 import {
   HEADER_BYTES_NEEDED,
@@ -47,13 +47,13 @@ export async function POST(
   const rejected = rejectUntrustedOrigin(request);
   if (rejected) return rejected;
 
-  const auth = await requireApiRole("FACILITY_STAFF");
+   const { id } = await params;
+  if (!isUuid(id)) return fail("Study not found.", 404);
+
+  const auth = await authenticateUpload(request, id);
   if (!auth.ok) return auth.response;
   const facilityId = auth.user.facility?.id;
   if (!facilityId) return fail("Not allowed.", 403);
-
-  const { id } = await params;
-  if (!isUuid(id)) return fail("Study not found.", 404);
 
   // Cheap early rejection; the streaming limit below is the real guarantee.
   const declared = Number(request.headers.get("content-length"));
@@ -139,7 +139,7 @@ export async function POST(
   // A file the image service refuses is not valid DICOM and is rejected. If the service is only
   // unavailable the file is kept and prepared later ("Prepare viewer" on the study page).
   let viewer: { instanceId: string; studyUid: string } | null = null;
-  if (detected.kind === "DICOM") {
+    if (detected.kind === "DICOM" && viewerConfigured())  {
     try {
       viewer = await importStoredFile(storageKey);
     } catch (error) {
@@ -209,4 +209,9 @@ export async function POST(
     },
     { status: 201 },
   );
+}
+
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204 });
 }
