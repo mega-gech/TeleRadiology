@@ -7,13 +7,24 @@ export class EmailNotConfiguredError extends Error {
   }
 }
 
-const globalForMail = globalThis as unknown as { mailTransport?: Transporter };
+const globalForMail = globalThis as unknown as {
+  mailTransport?: Transporter;
+  mailTransportConfig?: string;
+};
 
 function getTransport(): { transport: Transporter; from: string } {
   const settings = getSmtpSettings();
   if (!settings) throw new EmailNotConfiguredError();
 
-  if (!globalForMail.mailTransport) {
+  const configKey = JSON.stringify([
+    settings.host,
+    settings.port,
+    settings.secure,
+    settings.user,
+    settings.password,
+  ]);
+  if (!globalForMail.mailTransport || globalForMail.mailTransportConfig !== configKey) {
+    globalForMail.mailTransport?.close();
     globalForMail.mailTransport = nodemailer.createTransport({
       host: settings.host,
       port: settings.port,
@@ -25,6 +36,7 @@ function getTransport(): { transport: Transporter; from: string } {
       greetingTimeout: 15_000,
       socketTimeout: 30_000,
     });
+    globalForMail.mailTransportConfig = configKey;
   }
   return { transport: globalForMail.mailTransport, from: settings.from };
 }

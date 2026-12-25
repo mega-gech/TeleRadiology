@@ -10,7 +10,12 @@ export async function POST(request: Request) {
   const rejected = rejectUntrustedOrigin(request);
   if (rejected) return rejected;
 
-  const raw: unknown = await request.json();
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
+  }
   const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) {
     const values: Record<string, string> = {};

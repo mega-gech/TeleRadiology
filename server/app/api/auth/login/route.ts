@@ -11,7 +11,12 @@ export async function POST(request: Request) {
   const rejected = rejectUntrustedOrigin(request);
   if (rejected) return rejected;
 
-  const body: unknown = await request.json();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid request." }, { status: 400 });
+  }
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

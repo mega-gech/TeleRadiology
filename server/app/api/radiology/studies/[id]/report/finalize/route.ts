@@ -145,11 +145,10 @@ export async function POST(
     throw error;
   }
 
-  // Store the PDF first. This version number is not committed anywhere yet,
-  // so a leftover object from an earlier failed attempt is safe to replace.
+  // Store the PDF under an attempt-specific key before committing its reference.
+  // Concurrent attempts never share an object, so conflict cleanup is isolated.
   const storage = getStorage();
   const key = reportPdfKey(report.id, version);
-  await storage.delete(key);
   await storage.put(key, pdf);
 
   const { ipAddress, userAgent } = await getRequestMeta();

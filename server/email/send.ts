@@ -8,6 +8,7 @@ type Due = {
   subject: string;
   textBody: string;
   attempts: number;
+  futureCreatedAt: boolean;
 };
 
 const MAX_ATTEMPTS = 6;
@@ -34,19 +35,29 @@ export async function sendDueEmails(): Promise<{ sent: number; failed: number }>
     SET "status" = 'SENDING', "lockedAt" = now(), "attempts" = "attempts" + 1
     WHERE "id" IN (
       SELECT "id" FROM "email_outbox"
-      WHERE ("status" = 'PENDING' AND "nextAttemptAt" <= now())
+      WHERE ("status" = 'PENDING' AND (
+          "nextAttemptAt" <= now()
+          -- All current producers queue mail for immediate delivery. If the
+          -- database clock was corrected backwards, a never-attempted row can
+          -- have both default timestamps stranded in the future indefinitely.
+          OR ("attempts" = 0 AND "createdAt" > now())
+        ))
          OR ("status" = 'SENDING' AND "lockedAt" < now() - interval '10 minutes')
       ORDER BY "createdAt"
       LIMIT 10
       FOR UPDATE SKIP LOCKED
     )
-    RETURNING "id", "toEmail", "subject", "textBody", "attempts"`;
+    RETURNING "id", "toEmail", "subject", "textBody", "attempts",
+      ("createdAt" > now()) AS "futureCreatedAt"`;
 
   let sent = 0;
   let failed = 0;
 
   for (let i = 0; i < due.length; i += 1) {
     const mail = due[i];
+    if (mail.futureCreatedAt) {
+      console.warn(`[email] claiming future-dated initial outbox row ${mail.id}; check database clock history.`);
+    }
     try {
       await sendPlainEmail({ to: mail.toEmail, subject: mail.subject, text: mail.textBody });
       await prisma.emailOutbox.update({

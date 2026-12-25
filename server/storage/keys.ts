@@ -28,5 +28,7 @@ export function reportPdfKey(reportId: string, revisionNumber: number): string {
   if (!Number.isInteger(revisionNumber) || revisionNumber < 1) {
     throw new Error("revisionNumber must be a positive integer");
   }
-  return `reports/${reportId}/v${revisionNumber}.pdf`;
+  // Each finalization attempt owns a distinct object. A losing concurrent
+  // request can then clean up its own file without deleting the winner's PDF.
+  return `reports/${reportId}/v${revisionNumber}-${randomUUID()}.pdf`;
 }
