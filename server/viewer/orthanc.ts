@@ -5,12 +5,18 @@ import { isDicomUid } from "./uid";
 export class ViewerUnavailableError extends Error {}
 export class InvalidDicomError extends Error {}
 
+export function viewerConfigured(): boolean {
+  return Boolean(
+    process.env.ORTHANC_URL && process.env.ORTHANC_USER && process.env.ORTHANC_PASSWORD,
+  );
+}
+
 function settings() {
   const baseUrl = process.env.ORTHANC_URL;
   const user = process.env.ORTHANC_USER;
   const password = process.env.ORTHANC_PASSWORD;
   if (!baseUrl || !user || !password) {
-    throw new Error("ORTHANC_URL, ORTHANC_USER and ORTHANC_PASSWORD must be set");
+    throw new ViewerUnavailableError("The image service is not configured on this server.");
   }
   return {
     baseUrl: baseUrl.replace(/\/+$/, ""),

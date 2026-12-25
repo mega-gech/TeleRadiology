@@ -1,10 +1,18 @@
 import "server-only";
 import prisma from "@/lib/prisma";
 import { getStorage } from "@/storage";
-import { deleteInstance, importDicomStream } from "./orthanc";
+import {
+  ViewerUnavailableError,
+  deleteInstance,
+  importDicomStream,
+  viewerConfigured,
+} from "./orthanc";
 
 /** Reads a stored file back and imports it into the image service. */
 export async function importStoredFile(storageKey: string) {
+   if (!viewerConfigured()) {
+    throw new ViewerUnavailableError("The image service is not configured on this server.");
+  }
   const stream = await getStorage().get(storageKey);
   try {
     return await importDicomStream(stream);
