@@ -48,3 +48,21 @@ export async function removeFileAction(
   revalidatePath(`/facility/studies/${studyId}`);
   return {};
 }
+
+export async function createUploadTokenAction(
+  studyId: string,
+): Promise<{ token?: string; error?: string }> {
+  const user = await requireUser();
+  // UX only: the backend enforces role, facility and study state independently.
+  if (user.role !== "FACILITY_STAFF") return { error: "Not allowed." };
+  if (!UUID.test(studyId)) return { error: "Invalid request." };
+
+  const result = await postBackend<{ ok?: boolean; token?: string; error?: string }>(
+    `/api/studies/${studyId}/upload-token`,
+    {},
+  );
+  if (!result.ok || !result.token) {
+    return { error: result.error ?? "Could not start the upload." };
+  }
+  return { token: result.token };
+}
