@@ -2,10 +2,13 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createUploadTokenAction } from "./actions";
 
 const MAX_FILE_BYTES = 500 * 1024 * 1024;
 const HEADER_BYTES = 132;
 const CONCURRENCY = 3;
+// Set in production: files then go straight to the server, because Vercel functions cannot take large bodies.
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "") ?? "";
 
 type Item = {
   key: string;
@@ -53,10 +56,15 @@ export function FileUploader({ studyId }: { studyId: string }) {
     setItems((previous) => previous.map((i) => (i.key === key ? { ...i, ...changes } : i)));
   }
 
-  function uploadOne(file: File, key: string): Promise<void> {
+    function sendOne(file: File, key: string, token: string | null): Promise<void> {
     return new Promise((resolve) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", `/api/studies/${studyId}/files`);
+      if (token) {
+        xhr.open("POST", `${BACKEND_URL}/api/studies/${studyId}/files`);
+        xhr.setRequestHeader("authorization", `Bearer ${token}`);
+      } else {
+        xhr.open("POST", `/api/studies/${studyId}/files`);
+      }
       xhr.setRequestHeader("content-type", "application/octet-stream");
       xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name));
       xhr.upload.onprogress = (event) => {
@@ -85,6 +93,19 @@ export function FileUploader({ studyId }: { studyId: string }) {
       };
       xhr.send(file);
     });
+  }
+
+    async function uploadOne(file: File, key: string): Promise<void> {
+    let token: string | null = null;
+    if (BACKEND_URL) {
+      const result = await createUploadTokenAction(studyId);
+      if (!result.token) {
+        patch(key, { state: "error", error: result.error ?? "Could not start the upload." });
+        return;
+      }
+      token = result.token;
+    }
+    await sendOne(file, key, token);
   }
 
   async function handleFiles(fileList: FileList | null) {
