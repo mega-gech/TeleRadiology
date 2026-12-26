@@ -8,7 +8,11 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const [grouped, recent] = await prisma.$transaction([
-    prisma.emailOutbox.groupBy({ by: ["status"], orderBy: { status: "asc" }, _count: { _all: true } }),
+prisma.emailOutbox.groupBy({
+  by: ["status"],
+  orderBy: { status: "asc" },
+  _count: { _all: true },
+}),
     prisma.emailOutbox.findMany({
       where: { status: { in: ["FAILED", "PENDING", "SENDING"] } },
       orderBy: { createdAt: "desc" },
@@ -27,9 +31,13 @@ export async function GET() {
   ]);
 
   const counts: Record<string, number> = { PENDING: 0, SENDING: 0, SENT: 0, FAILED: 0 };
-  for (const row of grouped) counts[row.status] = row._count._all;
+for (const row of grouped) {
+  const count = row._count;
 
-  const settings = getSmtpSettings();
+  if (count && typeof count === "object" && "_all" in count) {
+    counts[row.status] = count._all ?? 0;
+  }
+}  const settings = getSmtpSettings();
   return NextResponse.json({
     configured: settings !== null,
     host: settings?.host ?? null,
