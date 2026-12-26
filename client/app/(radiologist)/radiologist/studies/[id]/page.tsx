@@ -170,7 +170,7 @@ export default async function RadiologistStudyPage({
           </section>
         )}
 
-        {counts.DICOM > 0 && study.status !== "RETURNED" && (
+          {viewerBase && counts.DICOM > 0 && study.status !== "RETURNED" && (
           <section className="space-y-3 rounded-lg bg-white p-6 shadow">
             <h2 className="text-lg font-semibold">Image viewer</h2>
             {viewerUrl && (
